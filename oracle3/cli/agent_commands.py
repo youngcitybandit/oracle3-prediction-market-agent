@@ -99,6 +99,11 @@ def _build_news_augmented_source(exchange: str):
         coingecko = CoinGeckoX402DataSource(polling_interval=60.0)
         return CompositeDataSource([dflow_rest, dflow_ws, coingecko])
 
+    if exchange == 'polymarket-us':
+        from oracle3.data.live.polymarket_us_data_source import LivePolymarketUSDataSource
+
+        return LivePolymarketUSDataSource()
+
     if exchange == 'polymarket':
         market_source = LivePolyMarketDataSource(
             event_cache_file='events_cache.jsonl',

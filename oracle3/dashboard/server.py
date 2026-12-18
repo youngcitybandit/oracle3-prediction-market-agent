@@ -136,6 +136,7 @@ def _serialize_snapshot(engine: 'TradingEngine') -> dict[str, Any]:  # noqa: C90
     # Initial capital for return % calculation
     initial_capital = str(getattr(engine, '_initial_capital', '10000'))
 
+    us_mode = getattr(engine, '_dashboard_network', '') == 'Polymarket US — paper only'
     # Truncated wallet for display (e.g. "7RQ3...f8Ae")
     wallet_short = (
         f'{SOLANA_WALLET[:4]}...{SOLANA_WALLET[-4:]}'
@@ -247,7 +248,7 @@ def _serialize_snapshot(engine: 'TradingEngine') -> dict[str, Any]:  # noqa: C90
         'uptime': snap.uptime,
         'event_count': snap.event_count,
         'initial_capital': initial_capital,
-        'network': 'Solana Mainnet',
+        'network': getattr(engine, '_dashboard_network', 'Solana Mainnet'),
         'portfolio': {
             'equity': str(snap.equity),
             'cash': str(snap.cash),
@@ -264,8 +265,8 @@ def _serialize_snapshot(engine: 'TradingEngine') -> dict[str, Any]:  # noqa: C90
         'equity_curve': equity_curve,
         'activity_log': activity_log[-50:],
         'news': news[-20:],
-        'wallet': SOLANA_WALLET,
-        'wallet_short': wallet_short,
+        'wallet': '' if us_mode else SOLANA_WALLET,
+        'wallet_short': 'Not connected' if us_mode else wallet_short,
         'arbitrage_opportunities': arbitrage_opportunities,
         'risk_status': risk_status,
         'onchain_signals': onchain_signals,
@@ -295,12 +296,12 @@ def _build_dashboard_app(engine: 'TradingEngine'):  # noqa: C901
     @app.get('/')
     async def index():
         """Serve the dashboard HTML."""
-        return FileResponse(STATIC_DIR / 'index.html', media_type='text/html')
+        return FileResponse(STATIC_DIR / ('polymarket_us.html' if getattr(engine, '_dashboard_network', '') == 'Polymarket US — paper only' else 'index.html'), media_type='text/html')
 
     @app.get('/live')
     async def live_dashboard():
         """Serve the live trading dashboard HTML."""
-        return FileResponse(STATIC_DIR / 'live.html', media_type='text/html')
+        return FileResponse(STATIC_DIR / ('polymarket_us.html' if getattr(engine, '_dashboard_network', '') == 'Polymarket US — paper only' else 'live.html'), media_type='text/html')
 
     @app.get('/api/state')
     async def get_state():

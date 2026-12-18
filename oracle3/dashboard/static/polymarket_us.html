@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oracle3 | Polymarket US</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#10141c;color:#edf1f7}
+*{box-sizing:border-box}body{max-width:1200px;margin:auto;padding:32px 24px}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px}
+h1{margin:0;font-size:26px}h2{font-size:18px;margin:0 0 16px}small,p{color:#a5b3c6}
+.status{color:#99e8cd;background:#12372f;border-radius:20px;padding:8px 14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:26px 0}
+.card,section{border:1px solid #2c394b;background:#171f2b;padding:20px;border-radius:12px}
+.card strong{display:block;font-size:28px;font-variant-numeric:tabular-nums;margin-top:8px}
+.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left}
+th,td{padding:12px;border-bottom:1px solid #2c394b;font-variant-numeric:tabular-nums}
+th{color:#a5b3c6;font-size:13px}td:first-child{overflow-wrap:anywhere;min-width:200px}
+.note{border-left:3px solid #5ebee5;padding-left:14px;line-height:1.5}
+</style>
+</head>
+<body>
+<header><div><small>Oracle3 / Market research</small><h1>Polymarket US</h1></div><span class="status" id="status">Connecting</span></header>
+<div class="cards">
+<div class="card"><small>Simulated cash (not exchange balance)</small><strong id="cash">—</strong></div>
+<div class="card"><small>Two-sided order books</small><strong id="markets">—</strong></div>
+<div class="card"><small>Market events processed</small><strong id="events">—</strong></div>
+</div>
+<p class="note">Public order-book snapshots only. No account is linked and no orders can be submitted. Prices refresh as new data is polled.</p>
+<section><h2>Current market quotes</h2><small id="updated">Waiting for market data</small>
+<div class="table-wrap"><table><thead><tr><th>Market instrument</th><th>Bid</th><th>Ask</th><th>Spread</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<script>
+const byId = id => document.getElementById(id);
+const fmt = value => new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(value));
+async function refresh(){
+ try{
+  const response=await fetch('/api/state',{cache:'no-store'});if(!response.ok)throw new Error('Data unavailable');
+  const state=await response.json(),books=state.order_books||[];
+  byId('status').textContent='Observation only';
+  byId('cash').textContent=fmt(state.portfolio.cash);
+  byId('markets').textContent=books.length;
+  byId('events').textContent=state.event_count;
+  byId('updated').textContent='Dashboard updated '+new Date().toLocaleTimeString();
+  byId('rows').replaceChildren(...books.map(book=>{
+    const tr=document.createElement('tr');
+    for(const value of [book.symbol,book.bid,book.ask,book.spread]){
+      const td=document.createElement('td');td.textContent=value;tr.append(td);
+    }return tr;
+  }));
+ }catch(e){byId('status').textContent='Disconnected';byId('rows').replaceChildren();}
+}
+refresh();setInterval(refresh,2000);
+</script>
+</body></html>

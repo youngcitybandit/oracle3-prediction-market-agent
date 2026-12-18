@@ -17,6 +17,7 @@ _LAZY_COMMANDS = {
     'monitor': ('oracle3.cli.monitor', 'Monitor the trading engine.'),
     'news': ('oracle3.cli.news_commands', 'Fetch market news.'),
     'paper': ('oracle3.cli.agent_commands', 'Run a paper-trading strategy.'),
+    'polymarket-us': ('oracle3.cli.polymarket_us', 'Read Polymarket US market and account data.'),
     'research': (
         'oracle3.cli.research_commands',
         'Inspect and evaluate market relations.',
@@ -34,7 +35,7 @@ class _LazyGroup(click.Group):
         command = super().get_command(ctx, cmd_name)
         if command is None and cmd_name in _LAZY_COMMANDS:
             module, _ = _LAZY_COMMANDS[cmd_name]
-            command = getattr(import_module(module), cmd_name)
+            command = getattr(import_module(module), cmd_name.replace('-', '_'))
             self.add_command(command, cmd_name)
         return command
 
@@ -79,7 +80,7 @@ def blinks(host: str, port: int) -> None:
 )
 @click.option(
     '--exchange',
-    type=click.Choice(['solana', 'polymarket', 'kalshi']),
+    type=click.Choice(['solana', 'polymarket', 'kalshi', 'polymarket-us']),
     default='solana',
     show_default=True,
 )
@@ -142,6 +143,9 @@ def dashboard(  # noqa: C901
     from oracle3.dashboard.server import DashboardServer
     from oracle3.strategy.loader import load_strategy_class
 
+    if exchange == 'polymarket-us' and strategy_ref:
+        raise click.ClickException('Polymarket US is observation-only in this release.')
+
     # Build strategy
     if strategy_ref:
         kwargs = json_lib.loads(strategy_kwargs_json) if strategy_kwargs_json else {}
@@ -185,6 +189,9 @@ def dashboard(  # noqa: C901
             cash_ticker = CashTicker.DFLOW_USDC
         elif exchange == 'kalshi':
             cash_ticker = CashTicker.KALSHI_USD
+        elif exchange == 'polymarket-us':
+            from oracle3.ticker.ticker import POLYMARKET_USD
+            cash_ticker = POLYMARKET_USD
         else:
             cash_ticker = CashTicker.POLYMARKET_USDC
 
@@ -279,11 +286,13 @@ def dashboard(  # noqa: C901
             continuous=not is_backtest,
         )
 
+        engine._dashboard_network = 'Polymarket US — paper only' if exchange == 'polymarket-us' else 'Solana Mainnet'
+
         # --- Feature 5: Agent Reputation + On-Chain Logger ---
         onchain_logger = None
         keypair_file = Path.home() / '.oracle3' / 'keypair.json'
         try:
-            if keypair_file.exists():
+            if exchange in ('solana', 'dflow') and keypair_file.exists():
                 from oracle3.onchain.logger import OnChainLogger
                 from oracle3.trader.solana_trader import _load_keypair
 
@@ -361,7 +370,7 @@ def dashboard(  # noqa: C901
             click.echo(f'  [–] Atomic Multi-Leg Trader skipped: {exc}')
 
         # Start dashboard server (background thread)
-        dash = DashboardServer(engine, port=port)
+        dash = DashboardServer(engine, host='127.0.0.1' if exchange == 'polymarket-us' else '0.0.0.0', port=port)
         dash.start()
 
         # Start control server (Unix socket; gracefully skipped on Windows)

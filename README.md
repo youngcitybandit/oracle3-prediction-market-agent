@@ -136,3 +136,30 @@ For software citation, use [CITATION.cff](CITATION.cff) and [Zenodo](https://doi
 Apache 2.0; see [LICENSE](LICENSE). Original U Lab and Coinjure portions retain their MIT license in [NOTICE](NOTICE).
 
 *This software is for research and education. Trading involves financial risk.*
+
+### Polymarket US (read-only extension)
+
+This fork includes a distinct, credential-free public REST data feed for
+Polymarket US (not the international CLOB). Start an **idle paper dashboard**:
+
+```bash
+oracle3 dashboard --exchange polymarket-us --port 3002 --initial-capital 10000
+```
+
+Open http://localhost:3002. The feed polls 20 public order books approximately
+every 30 seconds, clears missing/stale quotes, and displays actual posted levels.
+It does not emit news or synthesize trades. This is an initial research
+integration; strategies that require price-change or news events are not
+validated against it. Simulated balances are not connected to an exchange account.
+
+```bash
+oracle3 polymarket-us markets --limit 5
+oracle3 polymarket-us account
+```
+
+The account command requests balance and positions only, using hidden local
+credential prompts (or POLYMARKET_US_KEY_ID and POLYMARKET_US_SECRET_KEY).
+It does not transmit credentials to the dashboard or AI models and never places
+orders. Never paste credentials into chat or commit them. Obtain credentials
+from your own verified account; even though our adapter is read-only, exchange
+credentials may permit other operations. Do not expose the dashboard publicly.

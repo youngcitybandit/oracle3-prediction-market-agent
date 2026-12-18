@@ -137,3 +137,18 @@ class KalshiTicker(Ticker):
 CashTicker.KALSHI_USD = CashTicker(symbol='Kalshi_USD', name='Kalshi USD')
 
 CashTicker.DFLOW_USDC = CashTicker(symbol='DFlow_USDC', name='DFlow USDC')
+
+
+@dataclass(eq=True, frozen=True)
+class PolymarketUSTicker(Ticker):
+    """Distinct US instrument; never treated as an international wallet token."""
+
+    symbol: str
+    name: str = ''
+
+    @property
+    def collateral(self) -> Ticker:
+        return POLYMARKET_USD
+
+
+POLYMARKET_USD = CashTicker(symbol='PolymarketUS_USD', name='Polymarket US USD')
